@@ -3,6 +3,7 @@ no script may create, modify, or delete anything inside the plugin checkout.
 """
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import pathlib
@@ -158,6 +159,26 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         "primary surface still proposes. Skipped, it reports nothing.")
     for nodeid in missed:
         tr.write_line(f"    - {nodeid}")
+
+
+# --- NO TEST REACHES A NEXTSEEK SERVER ---------------------------------------
+# Readers download the definitions live (scripts/definitions.py). Point the
+# server at a closed port and the cache at a tmp dir, for in-process tests and
+# for the `uv run` subprocesses that inherit this environment.
+@pytest.fixture(autouse=True)
+def _no_live_server(monkeypatch, tmp_path_factory):
+    monkeypatch.setenv("NEXTSEEK_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("cache")))
+
+
+@pytest.fixture(autouse=True)
+def bundled_definitions(monkeypatch):
+    """Logic tests read the committed context/ copies. test_definitions.py
+    overrides this fixture to run the real download against a local stub."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import definitions
+
+    monkeypatch.setattr(definitions, "catalog_path", lambda name: REPO / "context" / name)
 
 
 # --- NO TEST READS PRODUCTION DATA. EVER. ------------------------------------

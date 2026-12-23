@@ -11,7 +11,7 @@ Default target:
 
 Checks (Charlie-level, would-Yufei-notice):
   1. UID uniqueness within the consolidated file
-  2. Sampletype validity (must be in context/sampletypes_db.json)
+  2. Sampletype validity (must be a NExtSEEK sample type, see definitions.py)
   3. Parent UID resolvability:
        - matches another UID in the upload sheet, OR
        - matches a UID in previous_metadata/MetNet All 260527.xlsx
@@ -19,7 +19,7 @@ Checks (Charlie-level, would-Yufei-notice):
          parents that were registered in prior MetNet batches), OR
        - is intentionally blank for root sampletypes (CEL stock, MDL CAD)
   4. json_metadata cell parses as valid JSON
-  5. Required-metadata coverage per sampletype (from sampletypes_db.json)
+  5. Required-metadata coverage per sampletype (from the same definitions)
        — fields blank are flagged but most aren't all-or-nothing blockers
   6. Name uniqueness within sampletype (best-effort; some names may be NULL
      because IntravChip rows lean on UID for identity)
@@ -36,11 +36,13 @@ import sys
 import json
 from pathlib import Path
 from collections import defaultdict, Counter
+from datetime import date
 
 import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _config import config_from_args, plugin_context  # noqa: E402
+from _config import config_from_args  # noqa: E402
+from definitions import catalog_path  # noqa: E402
 from _config import ProjectRootError  # noqa: E402
 
 # Sentinel substrings we treat as "deliberately deferred" — Marie fills
@@ -83,11 +85,17 @@ def load_prev_uids(prev_metadata):
 def load_sampletype_schemas(context_dir):
     """{short_code: {required: set, name: str}} from the sample type catalog.
 
-    A project-local context/sampletypes_db.json wins over the plugin's bundled
-    copy, so a project can pin a vintage.
+    NExtSEEK's live definitions, unless the project has its own
+    context/sampletypes_db.json (a pinned vintage), which is announced.
     """
     local = Path(context_dir) / "sampletypes_db.json"
-    path = local if local.is_file() else plugin_context("sampletypes_db.json")
+    if local.is_file():
+        dated = date.fromtimestamp(local.stat().st_mtime)
+        print(f"NOT LIVE: checking against this project's own {local} (dated {dated}). "
+              "Delete it to use NExtSEEK's definitions.", file=sys.stderr)
+        path = local
+    else:
+        path = catalog_path("sampletypes_db.json")
     types = json.loads(Path(path).read_text())
     out = {}
     for t in types:

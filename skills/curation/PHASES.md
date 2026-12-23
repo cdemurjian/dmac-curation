@@ -156,7 +156,7 @@ overwrites what exists.
 
 **Command:** `/curate-sample-tree`
 
-**Inputs:** `manuscript/`, `previous_metadata/*.xlsx`, `context/sampletypes_db.json`, `context/assays_db.json`
+**Inputs:** `manuscript/`, `previous_metadata/*.xlsx`, the live `sampletypes_db.json` and `assays_db.json` (`scripts/definitions.py`)
 
 **Action:**
 1. Read manuscript text. Identify experimental arms.
@@ -604,7 +604,7 @@ Run 9a for build correctness and 9b for server conformance; 9b is the last gate 
   `sampletype`, `assay_ids`, `json_metadata`. Rebuild it.
 - `Unknown columns (ignored): ['name','parent','notes_summary']` — expected. Those are the
   consolidator's denormalized review columns; the server ignores them.
-- Bundled `sampletypes_db.json` contradicts the server in BOTH directions: it lists fields the
+- A definition in `sampletypes_db.json` can contradict the server in BOTH directions: it lists fields the
   server rejects, carries at least one typo (`QuanitifcationMethod`), and hides case
   distinctions the server enforces (`Bead_coating_vendor` on D.TITR vs `Bead_coating_Vendor`
   on D.FCRB). Probe the server; record findings in the project's

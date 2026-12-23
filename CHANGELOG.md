@@ -4,6 +4,19 @@ All notable changes to dmac-curation will be documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Sample types, assays and their links are read live from NExtSEEK**
+  (`GET /nextseek_api/definitions/export/`, new `scripts/definitions.py`) instead
+  of the copies under `context/`. `/curate-qa`, `/curate-build`'s sheet writer,
+  schema mode and the sample tree now need the NExtSEEK login. Production by
+  default, `NEXTSEEK_BASE_URL` to change it. When the server cannot be reached the
+  last download is used and announced `NOT LIVE` with its date; with no download,
+  a rejected login or an unexpected answer, the script stops. A definition row with
+  no field lists takes them from the type's attributes, and says which.
+- A project's own `context/sampletypes_db.json` still wins in `/curate-qa`, and is
+  now announced `NOT LIVE` with its date.
+
 ### Fixed
 
 - **`consolidate_to_flat.py` takes each row's assay from its own file, and

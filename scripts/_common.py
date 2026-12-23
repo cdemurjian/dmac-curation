@@ -159,14 +159,14 @@ def sampletype_schema(sampletype: str, catalog: Path | None = None) -> dict:
 
     Args:
       sampletype: short code, e.g. ``'MUS'``.
-      catalog:    explicit ``sampletypes_db.json``. Defaults to the plugin's
-                  bundled read-only copy.
+      catalog:    explicit ``sampletypes_db.json``. Defaults to NExtSEEK's
+                  live definitions (``definitions.py``).
     """
     if catalog is None:
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from _config import plugin_context
-        catalog = plugin_context("sampletypes_db.json")
+        from definitions import catalog_path
+        catalog = catalog_path("sampletypes_db.json")
     db = json.loads(Path(catalog).read_text())
     for r in db:
         if r.get("SampleType") == sampletype:
@@ -222,7 +222,7 @@ def write_4sheet_xlsx(
                     Ontology validation is STRICT and exists ONLY in this
                     4-sheet format — the flat format has no Ontology sheet and
                     silently discards an ontology column.
-      catalog:      explicit sampletypes_db.json; defaults to the plugin's.
+      catalog:      explicit sampletypes_db.json; defaults to the live one.
 
     The Samples sheet uses one column per distinct field key across all rows,
     so missing fields produce empty cells, NOT ``'null'``/``'None'``.

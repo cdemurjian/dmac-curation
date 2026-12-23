@@ -58,8 +58,8 @@ both; run this one last.
      is not defined yet (`Notes` on the A.* tier). **Candidate for a schema patch.**
 
    Confirm which is which by probing the server (below), not by consulting
-   `sampletypes_db.json` — the bundled DB disagrees with the live server in both
-   directions.
+   `sampletypes_db.json` — a definition's field lists can disagree with the server's
+   attributes in both directions.
 
 5. **Discuss with the user before any schema change.** Present the gap list and say
    plainly that sample types are GLOBAL: adding an attribute changes the type for

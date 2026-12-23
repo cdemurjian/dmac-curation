@@ -47,6 +47,16 @@ command's exact behavior, the `commands/*.md` files are authoritative.
 13 phases driven by 15 commands. This is where most work happens, but it is one
 mode among five. Deep per-phase reference: `PHASES.md`.
 
+### Sample types, assays and their links are read live
+
+`uv run --script <plugin>/scripts/definitions.py` downloads NExtSEEK's definitions
+(production unless `NEXTSEEK_BASE_URL` says otherwise; the NExtSEEK login in `.env`)
+and prints the paths of `sampletypes_db.json`, `assays_db.json` and
+`neo4j_assay-sample-conn.json`. The scripts that need them call it themselves.
+`NOT LIVE` in the output means the server could not be reached and a dated copy was
+used: say so to the user. An error means there is no definitions to read: stop, and
+never read the same-named files under `<plugin>/context/` instead.
+
 ### `fdh` - FairDomHub
 
 - **Upload a study** -> `/fdh-upload` drives the interactive `scripts/fdh/submit.py`.
@@ -98,7 +108,7 @@ Reference: `ASSAY.md`.
 1. **Q&A before UIDs.** If the PI hasn't confirmed experimental scope, draft `EMAIL_TO_PI.md` skeleton (or `QUESTIONS_FOR_PI.md`) before minting UIDs. Where ambiguity exists, ask.
 2. **Copy `-upload.xlsx` → `-upload-new.xlsx` before editing.** Preserve history. Never edit the historical file in place.
 3. **Check for manual edits before regenerating.** The user may have hand-edited a sheet (e.g., dropped columns). Diff first, surface differences, ask whether to preserve.
-4. **Schema lies; workbook tells truth.** Before consulting `context/sampletypes_db.json` for parent rules or required columns, sample existing PI rows in `previous_metadata/`. Workbook precedent wins.
+4. **Schema lies; workbook tells truth.** Before consulting `sampletypes_db.json` for parent rules or required columns, sample existing PI rows in `previous_metadata/`. Workbook precedent wins.
 5. **Re-mine email/manuscript before re-asking the PI.** Grep `email_convo.md`, `manuscript/`, and `QUESTIONS_FOR_PI.md` (resolved section) before adding a new question.
 6. **Use `uv`, not bare `python3`.** Two invocation forms, and they are not interchangeable. Standalone scripts under `scripts/` carry PEP 723 inline-deps — run them as `uv run --script <plugin>/scripts/X.py`. `scripts/assay_hygiene/` is a **package**, not a script directory: its modules import each other relatively, so `uv run --script` on one fails with `ImportError: attempted relative import with no known parent package`. Drive it as `PYTHONPATH=scripts uv run --with pandas --with pyarrow python -c "from assay_hygiene.<mod> import <fn>; ..."`, exactly as every `/curate-assay-*` command does. `scripts/schema/` is a library too — no `main()`, no `argparse` anywhere in it — so import it, do not run it.
 7. **Pre-assign UIDs.** Format `<TYPE>-YYMMDD<LAB>-N`. Never auto-gen. Never blank. Date stamp is curation date, not experiment date.
@@ -195,8 +205,8 @@ marker, and a blank there fails silently.
 - **Fig-7-style byte-identical duplicate trees** in rclone'd Dropbox dumps. Always `diff` before assuming nested dirs are content.
 - **`page[size]` is ignored** by NExtSEEK `/assays/` endpoint. Paginate via `next` link only.
 - **The live server is a third authority, and it outranks both.** Hard rule 4 says the
-  workbook beats `context/sampletypes_db.json`. For attribute NAMES the live server beats
-  both: the bundled DB lists fields the server rejects (`Notes` on nine of eleven A./D.
+  workbook beats `sampletypes_db.json`. For attribute NAMES the live server beats
+  both: the definition lists fields the server rejects (`Notes` on nine of eleven A./D.
   types), carries at least one typo (`QuanitifcationMethod` on D.PCR), and hides case
   distinctions the server enforces (`Bead_coating_vendor` on D.TITR vs
   `Bead_coating_Vendor` on D.FCRB). Probe with `/curate-qc` before believing either.

@@ -15,7 +15,8 @@ field for this already exist?", so new near-duplicates get minted by default.
 
 ## State scope
 
-**cwd.** Reads the plugin's `context/` read-only; writes everything into the
+**cwd.** Reads sample types live from NExtSEEK (`scripts/definitions.py`, needs the
+login in `.env`) and the plugin's `context/` read-only; writes everything into the
 current working directory under `schema/`. No lockfile, no scaffold, no project.
 
 The single exception is `/curate-sampletype apply`, which writes to a **live

@@ -115,6 +115,10 @@ not compute, not a re-run. It is gitignored; its only protection is the tarball
 ## Auth
 
 - **NExtSEEK / SMB / GEO** — per-project `.env` files, never in the plugin, never in git.
+- **Sample types, assays and their links** are read live from NExtSEEK
+  (`scripts/definitions.py`), so `pipeline` and `schema` modes need the NExtSEEK login.
+  `NEXTSEEK_BASE_URL` points at a server other than production. When the server cannot
+  be reached, the last download is used and announced with its date.
 - **FairDomHub** — per-project `.env` `FDH_API={"name": "token"}`.
 
 See `.gitignore` for the full exclusion list, and `docs/SECURITY.md`.
@@ -137,7 +141,7 @@ dmac-curation/
 │   ├── report/                        # report-mode adapters, mapping, render, validate
 │   ├── schema/                        # schema-mode field index + vocabulary
 │   └── deposit/                       # external deposit builders
-├── context/                           # frozen NExtSEEK schema snapshots + provenance
+├── context/                           # bundled snapshots + provenance (sample types and assays are read live)
 ├── templates/                         # .md.j2 + config.j2 rendered into cwd
 ├── tests/                             # pytest suite + fixtures
 ├── docs/                              # SECURITY.md, findings, specs and plans

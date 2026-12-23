@@ -21,12 +21,15 @@ Resolution order for any value, highest priority first:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 LOCKFILE_NAME = ".dmac-curation.json"
+# fairdata.mit.edu is the SEEK web UI, not the API.
+DEFAULT_BASE_URL = "https://nextseek.mit.edu"
 
 # Anchored at THIS file, and used only for read-only bundled data.
 _PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +48,23 @@ def plugin_context(name: str) -> Path:
 def plugin_template(name: str) -> Path:
     """A read-only bundled Jinja2 template, e.g. plugin_template('CLAUDE.md.j2')."""
     return _PLUGIN_ROOT / "templates" / name
+
+
+def load_dotenv() -> None:
+    """setdefault env vars from cwd/.env then <plugin>/.env (idempotent).
+
+    Mirrors scripts/fdh/fdh_api.py's loader: blank and ``#`` lines are skipped,
+    surrounding quotes stripped, existing env vars win.
+    """
+    for candidate in (Path.cwd() / ".env", _PLUGIN_ROOT / ".env"):
+        if not candidate.exists():
+            continue
+        for raw in candidate.read_text().splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
 class ProjectRootError(Exception):

@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from _config import plugin_context  # noqa: E402
+import definitions  # noqa: E402
 
 FIELD_SOURCES = ("Required Metadata", "Standard Metadata", "Possible Metadata Fields")
 
@@ -58,8 +58,8 @@ class Candidate:
 
 
 def load_catalog(path: Path | None = None) -> list[dict]:
-    """Read `sampletypes_db.json`. Defaults to the plugin's read-only copy."""
-    return json.loads(Path(path or plugin_context("sampletypes_db.json")).read_text())
+    """Read `sampletypes_db.json`. Defaults to NExtSEEK's live definitions."""
+    return json.loads(Path(path or definitions.catalog_path("sampletypes_db.json")).read_text())
 
 
 def type_record(catalog: list[dict], sampletype: str) -> dict:

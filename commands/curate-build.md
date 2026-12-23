@@ -63,7 +63,7 @@ Parse `$ARGUMENTS`: optional `<arm>` (letter or short name). If omitted, list ar
 - Unknown values: for an **in-prep** study use `*** PLACEHOLDER: ... ***` markers, never blanks (greppable). For a **published/submitted** study, harvest the five sources first (SKILL.md), including the named deposit itself; if a value is genuinely absent, leave it blank and add a name-pattern-anchored question to `QUESTIONS_FOR_PI.md` — no placeholder.
 - Pre-assigned UIDs (no auto-gen). Format `<TYPE>-YYMMDD<LAB>-N`.
 - Don't include parent-tier records that already exist — `/curate-retrieve` auto-pulls them.
-- If the arm has new sample types not in `sampletypes_db.json` (e.g., `D.REF`), write to `assay_sheets/pending_schema/` and note in `QUESTIONS_FOR_PI.md`.
+- If the arm has new sample types not in the live `sampletypes_db.json` (`uv run --script <PLUGIN>/scripts/definitions.py` prints its path; e.g., `D.REF`), write to `assay_sheets/pending_schema/` and note in `QUESTIONS_FOR_PI.md`.
 - The 4-sheet files you write are a **curator review artifact**, not a build
   intermediate. They are what a person eyeballs per sample type before
   `/curate-consolidate` collapses them. Do not propose skipping them.

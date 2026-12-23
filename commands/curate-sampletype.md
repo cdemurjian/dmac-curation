@@ -12,7 +12,9 @@ which type - do not guess.
 
 ## State scope
 
-**cwd-scoped.** Read the plugin's `context/` read-only. Write every artifact
+**cwd-scoped.** Sample types and assays are read live from NExtSEEK
+(`uv run --script <PLUGIN>/scripts/definitions.py` prints the file paths; needs the NExtSEEK login in `.env`).
+Read the plugin's `context/` read-only. Write every artifact
 into the current working directory, under `schema/`. There is **no lockfile**
 requirement, no scaffold, and no project. This works from anywhere.
 
@@ -179,7 +181,7 @@ progress by the distinct (type, field) rejection list.
 
 2. **Gather evidence.**
    - the producing assay from `Associated Assay Parents`, described in
-     `context/assays_db.json`
+     the live `assays_db.json` (path printed by `scripts/definitions.py`)
    - sibling types in the same clade via `siblings_in_clade(catalog, TYPE)` -
      what do they collect that this type does not?
    - **the PARENT types via `parents_of(catalog, TYPE)`** - a different question

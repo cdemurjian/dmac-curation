@@ -44,13 +44,11 @@ from requests.auth import HTTPBasicAuth
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _config import add_config_args, config_from_args  # noqa: E402
 from _config import ProjectRootError  # noqa: E402
+from _config import DEFAULT_BASE_URL  # noqa: E402
+from _config import load_dotenv as _load_dotenv  # noqa: E402
 
-# Kept only for the plugin-local .env fallback; never used for project paths.
-_PLUGIN = Path(__file__).resolve().parent.parent
-# nextseek.mit.edu serves `/nextseek_api/` (line 3462 of the spec self-references
-# nextseek-dev.mit.edu as the schema host). fairdata.mit.edu is the SEEK web UI,
-# not the API. Override via --base-url if pointing at dev or a different deployment.
-DEFAULT_BASE_URL = "https://nextseek.mit.edu"
+# DEFAULT_BASE_URL (_config): nextseek.mit.edu serves `/nextseek_api/`. Override
+# via --base-url if pointing at dev or a different deployment.
 
 
 class NExtSEEKError(RuntimeError):
@@ -419,24 +417,6 @@ class NExtSEEKClient:
 
 
 # ─── CLI ─────────────────────────────────────────────────────────────────────
-
-def _load_dotenv():
-    """setdefault env vars from cwd/.env then <plugin>/.env (idempotent).
-
-    Mirrors scripts/fdh/fdh_api.py:159-169, the reference implementation.
-    Skips lines that are blank or start with '#'. Strips surrounding quotes.
-    Existing env vars take precedence (we only setdefault).
-    """
-    for candidate in (Path.cwd() / ".env", _PLUGIN / ".env"):
-        if not candidate.exists():
-            continue
-        for raw in candidate.read_text().splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
-
 
 def cmd_fetch_assays(args: argparse.Namespace) -> int:
     _load_dotenv()

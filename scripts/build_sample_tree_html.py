@@ -68,9 +68,10 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import definitions  # noqa: E402
+
 PLUGIN = Path(__file__).resolve().parent.parent
-ASSAYS_DB = PLUGIN / "context" / "assays_db.json"
-CONN_DB = PLUGIN / "context" / "neo4j_assay-sample-conn.json"
 TEMPLATES = PLUGIN / "templates"
 VALID_CLADES = {"Source", "Processed", "Raw", "Analyzed"}
 # Suffixes that distinguish assay variants without changing the underlying clade pair.
@@ -78,10 +79,8 @@ BASE_ASSAY_RE = re.compile(r"\s*-\s*(Metadata|Data Linked)\s*$", re.IGNORECASE)
 
 
 def load_assay_clades() -> dict[str, tuple[str | None, str | None]]:
-    """Map assay name -> (parent clade, child clade) from the bundled context DB."""
-    if not ASSAYS_DB.exists():
-        return {}
-    raw = json.loads(ASSAYS_DB.read_text())
+    """Map assay name -> (parent clade, child clade) from the assay definitions."""
+    raw = json.loads(definitions.catalog_path("assays_db.json").read_text())
     recs = raw if isinstance(raw, list) else next(iter(raw.values()))
     out: dict[str, tuple[str | None, str | None]] = {}
     for r in recs:
@@ -97,9 +96,7 @@ def load_assay_clades() -> dict[str, tuple[str | None, str | None]]:
 
 
 def load_connections() -> list[dict]:
-    if not CONN_DB.exists():
-        return []
-    raw = json.loads(CONN_DB.read_text())
+    raw = json.loads(definitions.catalog_path("neo4j_assay-sample-conn.json").read_text())
     return raw.get("connections", raw) if isinstance(raw, dict) else raw
 
 
@@ -241,11 +238,7 @@ def load_known_assays() -> set[str]:
     have no assays_db entry, so no clade can be derived for them. Distinguishing those
     from genuinely proposed assays keeps the warnings honest.
     """
-    if not CONN_DB.exists():
-        return set()
-    raw = json.loads(CONN_DB.read_text())
-    conns = raw.get("connections", raw) if isinstance(raw, dict) else raw
-    return {c["assay"] for c in conns if c.get("assay")}
+    return {c["assay"] for c in load_connections() if c.get("assay")}
 
 
 def derive_clades(nodes: list[dict], edges: list[dict]) -> list[str]:
