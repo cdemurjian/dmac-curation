@@ -7,6 +7,7 @@ The user wants Phase 9 — QA pass on the consolidated upload sheets.
 ## Prereqs
 
 - `assay_sheets/Arm*-upload.xlsx` exists (or a `-upload-new.xlsx` working copy)
+- `context/sampletypes_db.json` is current: run `/curate-definitions` (0b)
 
 ## Steps
 

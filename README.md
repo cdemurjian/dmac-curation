@@ -35,6 +35,7 @@ entry-point commands, a reference doc loaded on demand, and optionally its own s
 | command | does |
 |---|---|
 | `/curate-init` | scaffold or extend a project working directory (additive) |
+| `/curate-definitions` | pull sample types, assays and their links from NExtSEEK into `context/` |
 | `/curate-inventory` | `FILE_INDEX.md` from PI inputs |
 | `/curate-sample-tree` | `SAMPLE_TREE.md` + `sample_tree.json` + interactive `SAMPLE_TREE.html`, mapping manuscript narrative to NExtSEEK sample types |
 | `/curate-questions` | running `QUESTIONS_FOR_PI.md` |
@@ -115,10 +116,6 @@ not compute, not a re-run. It is gitignored; its only protection is the tarball
 ## Auth
 
 - **NExtSEEK / SMB / GEO** — per-project `.env` files, never in the plugin, never in git.
-- **Sample types, assays and their links** are read live from NExtSEEK
-  (`scripts/definitions.py`), so `pipeline` and `schema` modes need the NExtSEEK login.
-  `NEXTSEEK_BASE_URL` points at a server other than production. When the server cannot
-  be reached, the last download is used and announced with its date.
 - **FairDomHub** — per-project `.env` `FDH_API={"name": "token"}`.
 
 See `.gitignore` for the full exclusion list, and `docs/SECURITY.md`.
@@ -129,7 +126,7 @@ See `.gitignore` for the full exclusion list, and `docs/SECURITY.md`.
 dmac-curation/
 ├── .claude-plugin/{plugin.json, marketplace.json}
 ├── skills/curation/{SKILL.md, PHASES.md, FDH.md, SCHEMA.md, REPORTS.md, ASSAY.md}
-├── commands/{curate-*.md, fdh-*.md}   # 26 slash commands, grouped by mode
+├── commands/{curate-*.md, fdh-*.md}   # 27 slash commands, grouped by mode
 ├── scripts/                           # PEP 723 inline-deps, uv-runnable
 │   ├── nextseek_api.py                # assay-id cache, server-side validate, sample-type reads
 │   ├── consolidate_to_flat.py         # 4-sheet -> flat upload file + _review.xlsx
@@ -141,7 +138,7 @@ dmac-curation/
 │   ├── report/                        # report-mode adapters, mapping, render, validate
 │   ├── schema/                        # schema-mode field index + vocabulary
 │   └── deposit/                       # external deposit builders
-├── context/                           # bundled snapshots + provenance (sample types and assays are read live)
+├── context/                           # frozen NExtSEEK schema snapshots + provenance
 ├── templates/                         # .md.j2 + config.j2 rendered into cwd
 ├── tests/                             # pytest suite + fixtures
 ├── docs/                              # SECURITY.md, findings, specs and plans
@@ -171,6 +168,7 @@ Then in Claude Code:
 # In any new curation project directory:
 cd /path/to/empty/project_dir
 /curate-init --lab KAM --pi marie
+/curate-definitions                # → context/ sample types, assays, links
 
 # Drop your inputs into files/, manuscript/, previous_metadata/
 # Then walk the pipeline mode:

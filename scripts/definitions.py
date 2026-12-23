@@ -3,21 +3,17 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Sample types, assays and their links, read live from NExtSEEK.
+"""Step 0b: pull sample types, assays and their links from NExtSEEK into context/.
 
-    uv run --script scripts/definitions.py      # download, print where the files are
+    uv run --script scripts/definitions.py [--project-root DIR]
 
-One GET of /nextseek_api/definitions/export/ per process, written under
-~/.cache/dmac-curation/definitions/<server>/ with the names and shapes of the
-bundled context/ files. Readers call catalog_path(name).
+One GET of /nextseek_api/definitions/export/ with the NExtSEEK login the other
+scripts use (.env). NEXTSEEK_BASE_URL changes the server (default production).
+The pipeline and schema scripts read the three files this writes, saying the date.
 
-When the server cannot be reached, the last good download is used and announced
-with its date; with no download yet, this stops. A rejected login or an
-unexpected answer always stops. An old copy is never used without saying so.
-
-Server: NEXTSEEK_BASE_URL (default production). Login: NEXTSEEK_USERNAME and
-NEXTSEEK_PASSWORD, or NEXTSEEK_TOKEN. From the environment or .env.
-Standard library only, so every reader can import it.
+If the server cannot be reached, the files already pulled stay and are announced
+NOT LIVE with their date; with none, or on a rejected login or an unexpected
+answer, this stops. Standard library only, so every reader can import it.
 """
 from __future__ import annotations
 
@@ -36,7 +32,7 @@ from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _config import DEFAULT_BASE_URL, load_dotenv  # noqa: E402
+from _config import DEFAULT_BASE_URL, find_project_root, load_dotenv  # noqa: E402
 
 EXPORT_PATH = "/nextseek_api/definitions/export/"
 TIMEOUT_S = 150  # the server allows itself 120 s for its graph read
@@ -90,12 +86,6 @@ class _Unreachable(Exception):
 
 def _say(message: str) -> None:
     print(message, file=sys.stderr)
-
-
-def _cache_dir(base_url: str) -> Path:
-    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    server = re.sub(r"[^A-Za-z0-9.-]+", "_", base_url.split("://")[-1])
-    return root / "dmac-curation" / "definitions" / server
 
 
 def _download(base_url: str) -> dict:
@@ -182,49 +172,59 @@ def _write(path: Path, content: object) -> None:
     os.replace(part, path)
 
 
-@lru_cache(maxsize=None)
-def sync() -> Path:
-    """The folder holding the three catalogs, downloaded once per process."""
+def _dated(path: Path) -> str:
+    return f"{datetime.fromtimestamp(path.stat().st_mtime):%Y-%m-%d %H:%M}"
+
+
+def pull(context_dir: Path) -> None:
+    """Download the three catalogs into context_dir."""
     load_dotenv()
     base_url = (os.environ.get("NEXTSEEK_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
-    cache = _cache_dir(base_url)
+    paths = [context_dir / name for name in CATALOGS]
     try:
         export = _download(base_url)
     except _Unreachable as exc:
-        meta = cache / "meta.json"
-        if not meta.is_file():
+        if not all(p.is_file() for p in paths):
             raise DefinitionsError(
-                f"error: could not reach {base_url} ({exc}), and there is no earlier "
-                "download of the definitions to use.") from None
-        fetched = datetime.fromisoformat(json.loads(meta.read_text(encoding="utf-8"))["fetched_at"])
+                f"error: could not reach {base_url} ({exc}), and {context_dir} has no "
+                "earlier pull to fall back on.") from None
         _say(f"NOT LIVE: could not reach {base_url} ({exc}). "
-             f"Using the definitions downloaded {fetched.astimezone():%Y-%m-%d %H:%M %Z}.")
-        return cache
+             f"Keeping the files in {context_dir}, dated {min(map(_dated, paths))}.")
+        return
     catalogs = _convert(export, base_url)
-    cache.mkdir(parents=True, exist_ok=True)
-    for name, content in catalogs.items():
-        _write(cache / name, content)
-    # Written last: a folder without meta.json is not a usable copy.
-    _write(cache / "meta.json",
-           {"base_url": base_url,
-            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    context_dir.mkdir(parents=True, exist_ok=True)
+    for path in paths:
+        _write(path, catalogs[path.name])
     types, assays, links = catalogs.values()
     _say(f"definitions: live from {base_url} ({len(types)} sample types, "
          f"{len(assays)} assays, {len(links['connections'])} links)")
-    return cache
 
 
-def catalog_path(name: str) -> Path:
-    """Path of one live catalog, e.g. catalog_path('assays_db.json')."""
-    return sync() / name
+@lru_cache(maxsize=None)
+def _announce(path: Path) -> None:
+    _say(f"definitions: {path.name} dated {_dated(path)}")
+
+
+def catalog_path(name: str, context_dir: Path | None = None) -> Path:
+    """One catalog in the project's context/, saying how old it is."""
+    path = Path(context_dir or find_project_root() / "context") / name
+    if not path.is_file():
+        raise DefinitionsError(
+            f"error: no {name} in {path.parent}. Run /curate-definitions first.")
+    _announce(path)
+    return path
 
 
 def main(argv: list[str] | None = None) -> int:
-    argparse.ArgumentParser(
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--project-root", type=Path, default=None,
+                        help="Curation project (default: nearest lockfile above, else cwd)")
+    args = parser.parse_args(argv)
+    context_dir = Path(args.project_root or find_project_root()) / "context"
+    pull(context_dir)
     for name in CATALOGS:
-        print(catalog_path(name))
+        print(context_dir / name)
     return 0
 
 

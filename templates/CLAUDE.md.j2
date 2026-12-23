@@ -22,6 +22,7 @@ Drop these into the empty subdirectories before running `/curate-inventory`:
 ## Pipeline mode
 
 13 phases driven by 15 commands. Suggested order:
+0b. `/curate-definitions` -> sample types and assays in `context/`
 1. `/curate-inventory` -> `FILE_INDEX.md`
 2. `/curate-sample-tree` -> `SAMPLE_TREE.md` + `sample_tree.json` + `SAMPLE_TREE.html`
 3. `/curate-questions add` (as gaps surface) -> `QUESTIONS_FOR_PI.md`

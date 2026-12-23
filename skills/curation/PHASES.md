@@ -52,6 +52,7 @@ step, not one of the 11 pipeline phases.
 | # | Phase | Command | Artifact |
 |---|---|---|---|
 | 0 | Init | `/curate-init [--lab CODE] [--pi NAME] [--mode NAME]` | scaffold cwd + `.dmac-curation.json` lockfile |
+| 0b | Definitions | `/curate-definitions` | `context/` sample types, assays, links |
 
 ### Retired phases
 
@@ -130,6 +131,16 @@ overwrites what exists.
 
 ---
 
+## Phase 0b — Definitions
+
+**Command:** `/curate-definitions`
+
+Pulls NExtSEEK's sample types, assays and assay links into `context/` with the
+`.env` login. The sample tree, build, QA and schema steps read those files; run it
+again whenever the definitions may have moved.
+
+---
+
 ## Phase 1 — Inventory
 
 **Command:** `/curate-inventory`
@@ -156,7 +167,7 @@ overwrites what exists.
 
 **Command:** `/curate-sample-tree`
 
-**Inputs:** `manuscript/`, `previous_metadata/*.xlsx`, the live `sampletypes_db.json` and `assays_db.json` (`scripts/definitions.py`)
+**Inputs:** `manuscript/`, `previous_metadata/*.xlsx`, `context/sampletypes_db.json`, `context/assays_db.json`
 
 **Action:**
 1. Read manuscript text. Identify experimental arms.

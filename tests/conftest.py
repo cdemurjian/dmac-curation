@@ -162,23 +162,24 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
 
 
 # --- NO TEST REACHES A NEXTSEEK SERVER ---------------------------------------
-# Readers download the definitions live (scripts/definitions.py). Point the
-# server at a closed port and the cache at a tmp dir, for in-process tests and
-# for the `uv run` subprocesses that inherit this environment.
 @pytest.fixture(autouse=True)
-def _no_live_server(monkeypatch, tmp_path_factory):
+def _no_live_server(monkeypatch):
+    """Point the server at a closed port, for `uv run` subprocesses too."""
     monkeypatch.setenv("NEXTSEEK_BASE_URL", "http://127.0.0.1:9")
-    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("cache")))
 
 
 @pytest.fixture(autouse=True)
 def bundled_definitions(monkeypatch):
-    """Logic tests read the committed context/ copies. test_definitions.py
-    overrides this fixture to run the real download against a local stub."""
+    """Logic tests read the committed context/ copies, unless the test's project
+    has its own. test_definitions.py overrides this to use the real reader."""
     sys.path.insert(0, str(REPO / "scripts"))
     import definitions
 
-    monkeypatch.setattr(definitions, "catalog_path", lambda name: REPO / "context" / name)
+    def path_of(name, context_dir=None):
+        local = Path(context_dir) / name if context_dir else None
+        return local if local and local.is_file() else REPO / "context" / name
+
+    monkeypatch.setattr(definitions, "catalog_path", path_of)
 
 
 # --- NO TEST READS PRODUCTION DATA. EVER. ------------------------------------

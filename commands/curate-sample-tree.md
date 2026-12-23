@@ -70,9 +70,7 @@ this ordering prevents.
 1. Complete the **Harvest** above first (whole Methods main + SI; fetch any named deposit; cross-check
    `files/`). From it, identify the experimental arms AND the deposit-anchored data-tier structure
    (`D.*`/`A.*` counts and their files). Manuscript may be `.pdf` or `.docx` — extract text accordingly.
-2. Get the live NExtSEEK definitions: `uv run --script <PLUGIN>/scripts/definitions.py`. It prints three paths
-   (sample types, assays, assay links); Read the first two. If it says `NOT LIVE`, tell the user the date it
-   names before going on. If it stops with an error, stop: never fall back to the files in `<PLUGIN>/context/`.
+2. Run `/curate-definitions` (0b), then Read `./context/sampletypes_db.json` and `./context/assays_db.json`.
 3. For each arm, identify required sample types. Use the master xlsx to determine `[EXIST]` (existing UIDs) vs `[NEW]` (to be created).
 4. For each new sample type, infer parent type — **sample existing PI rows first**, fall back to `sampletypes_db.json` if no precedent.
 5. Build ASCII trees per arm.
@@ -83,7 +81,7 @@ this ordering prevents.
    - **one node per sample type**, not per specimen — set `count` to the number of rows that type
      will produce, and it renders as `TIS ×24`
    - **one edge per parent→child connection**, with `assays` naming the assay that licenses it
-     (the same assay you verified in the `neo4j_assay-sample-conn.json` step 2 printed)
+     (the same assay you verified in `context/neo4j_assay-sample-conn.json`)
    - **omit `clade`** — it is derived from the assay's `Parent Clade Type` / `Child Clade Type`
    - carry the manuscript evidence you already gathered in step 1 onto each node and edge:
      `quotes` (verbatim), `sources`, `rationale`, `evidence_strength`

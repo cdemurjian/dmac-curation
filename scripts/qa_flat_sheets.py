@@ -36,7 +36,6 @@ import sys
 import json
 from pathlib import Path
 from collections import defaultdict, Counter
-from datetime import date
 
 import openpyxl
 
@@ -85,17 +84,9 @@ def load_prev_uids(prev_metadata):
 def load_sampletype_schemas(context_dir):
     """{short_code: {required: set, name: str}} from the sample type catalog.
 
-    NExtSEEK's live definitions, unless the project has its own
-    context/sampletypes_db.json (a pinned vintage), which is announced.
+    The project's context/ copy, pulled by /curate-definitions.
     """
-    local = Path(context_dir) / "sampletypes_db.json"
-    if local.is_file():
-        dated = date.fromtimestamp(local.stat().st_mtime)
-        print(f"NOT LIVE: checking against this project's own {local} (dated {dated}). "
-              "Delete it to use NExtSEEK's definitions.", file=sys.stderr)
-        path = local
-    else:
-        path = catalog_path("sampletypes_db.json")
+    path = catalog_path("sampletypes_db.json", context_dir)
     types = json.loads(Path(path).read_text())
     out = {}
     for t in types:

@@ -96,7 +96,7 @@ def test_versions_agree_across_plugin_marketplace_and_lockfile():
 
 
 def test_version_is_the_toolkit_release():
-    assert _plugin_json()["version"] == "0.6.0"
+    assert _plugin_json()["version"] == "0.7.0"
 
 
 def test_description_names_every_mode():

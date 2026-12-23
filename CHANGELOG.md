@@ -2,20 +2,17 @@
 
 All notable changes to dmac-curation will be documented in this file.
 
-## Unreleased
+## 0.7.0 - 2026-12-23
 
-### Changed
+### Added
 
-- **Sample types, assays and their links are read live from NExtSEEK**
-  (`GET /nextseek_api/definitions/export/`, new `scripts/definitions.py`) instead
-  of the copies under `context/`. `/curate-qa`, `/curate-build`'s sheet writer,
-  schema mode and the sample tree now need the NExtSEEK login. Production by
-  default, `NEXTSEEK_BASE_URL` to change it. When the server cannot be reached the
-  last download is used and announced `NOT LIVE` with its date; with no download,
-  a rejected login or an unexpected answer, the script stops. A definition row with
-  no field lists takes them from the type's attributes, and says which.
-- A project's own `context/sampletypes_db.json` still wins in `/curate-qa`, and is
-  now announced `NOT LIVE` with its date.
+- **`/curate-definitions` (phase 0b)** pulls sample types, assays and their links
+  from NExtSEEK (`GET /nextseek_api/definitions/export/`, `scripts/definitions.py`)
+  into the project's `context/`, with the `.env` login. The sample tree, the sheet
+  writer, `/curate-qa` and schema mode read those files instead of the copies under
+  the plugin's `context/`, and say their date. Unreachable server: the files stay,
+  announced `NOT LIVE`. A definition row with no field lists (19 types on
+  production) takes them from the type's attributes.
 
 ### Fixed
 
