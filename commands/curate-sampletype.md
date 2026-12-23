@@ -180,7 +180,7 @@ progress by the distinct (type, field) rejection list.
 
 2. **Gather evidence.**
    - the producing assay from `Associated Assay Parents`, described in
-     `context/assays_db.json`
+     `./context/assays_db.json` (pulled by `/curate-definitions`)
    - sibling types in the same clade via `siblings_in_clade(catalog, TYPE)` -
      what do they collect that this type does not?
    - **the PARENT types via `parents_of(catalog, TYPE)`** - a different question

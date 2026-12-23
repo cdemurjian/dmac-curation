@@ -11,9 +11,11 @@ One GET of /nextseek_api/definitions/export/ with the NExtSEEK login the other
 scripts use (.env). NEXTSEEK_BASE_URL changes the server (default production).
 The pipeline and schema scripts read the three files this writes, saying the date.
 
-If the server cannot be reached, the files already pulled stay and are announced
-NOT LIVE with their date; with none, or on a rejected login or an unexpected
-answer, this stops. Standard library only, so every reader can import it.
+Each pull is recorded in context/definitions_pull.json; readers say when and
+where from, and refuse files with no record (hand copies of any age). If the
+server cannot be reached, the last pull stays and is announced NOT LIVE; with
+none, or on a rejected login or an unexpected answer, this stops. Standard
+library only, so every reader can import it.
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ from _config import DEFAULT_BASE_URL, find_project_root, load_dotenv  # noqa: E4
 EXPORT_PATH = "/nextseek_api/definitions/export/"
 TIMEOUT_S = 150  # the server allows itself 120 s for its graph read
 CATALOGS = ("sampletypes_db.json", "assays_db.json", "neo4j_assay-sample-conn.json")
+RECORD = "definitions_pull.json"  # written by pull(), last
 
 # The export holds table rows; these are the file shapes the readers know.
 # Copied from NExtSEEK scripts/context_gen.py (_export_sampletype, _export_assay).
@@ -172,47 +175,57 @@ def _write(path: Path, content: object) -> None:
     os.replace(part, path)
 
 
-def _dated(path: Path) -> str:
-    return f"{datetime.fromtimestamp(path.stat().st_mtime):%Y-%m-%d %H:%M}"
+def _pulled(context_dir: Path) -> str | None:
+    """"2026-12-23 12:34 from <server>" for a complete pull in context_dir, else None."""
+    record = context_dir / RECORD
+    if not all(p.is_file() for p in (record, *(context_dir / n for n in CATALOGS))):
+        return None
+    info = json.loads(record.read_text(encoding="utf-8"))
+    when = datetime.fromisoformat(info["pulled"]).astimezone()
+    return f"{when:%Y-%m-%d %H:%M %Z} from {info['server']}"
 
 
 def pull(context_dir: Path) -> None:
     """Download the three catalogs into context_dir."""
     load_dotenv()
     base_url = (os.environ.get("NEXTSEEK_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
-    paths = [context_dir / name for name in CATALOGS]
     try:
         export = _download(base_url)
     except _Unreachable as exc:
-        if not all(p.is_file() for p in paths):
+        last = _pulled(context_dir)
+        if last is None:
             raise DefinitionsError(
                 f"error: could not reach {base_url} ({exc}), and {context_dir} has no "
                 "earlier pull to fall back on.") from None
         _say(f"NOT LIVE: could not reach {base_url} ({exc}). "
-             f"Keeping the files in {context_dir}, dated {min(map(_dated, paths))}.")
+             f"Keeping the definitions pulled {last}.")
         return
     catalogs = _convert(export, base_url)
     context_dir.mkdir(parents=True, exist_ok=True)
-    for path in paths:
-        _write(path, catalogs[path.name])
+    for name, content in catalogs.items():
+        _write(context_dir / name, content)
+    _write(context_dir / RECORD,
+           {"server": base_url, "exported_at": export["exported_at"],
+            "pulled": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     types, assays, links = catalogs.values()
     _say(f"definitions: live from {base_url} ({len(types)} sample types, "
          f"{len(assays)} assays, {len(links['connections'])} links)")
 
 
 @lru_cache(maxsize=None)
-def _announce(path: Path) -> None:
-    _say(f"definitions: {path.name} dated {_dated(path)}")
+def _announce(context_dir: Path, pulled: str) -> None:
+    _say(f"definitions: pulled {pulled}")
 
 
 def catalog_path(name: str, context_dir: Path | None = None) -> Path:
-    """One catalog in the project's context/, saying how old it is."""
-    path = Path(context_dir or find_project_root() / "context") / name
-    if not path.is_file():
+    """One pulled catalog in the project's context/, saying how old it is."""
+    context_dir = Path(context_dir or find_project_root() / "context")
+    pulled = _pulled(context_dir)
+    if pulled is None:
         raise DefinitionsError(
-            f"error: no {name} in {path.parent}. Run /curate-definitions first.")
-    _announce(path)
-    return path
+            f"error: no pulled definitions in {context_dir}. Run /curate-definitions first.")
+    _announce(context_dir, pulled)
+    return context_dir / name
 
 
 def main(argv: list[str] | None = None) -> int:

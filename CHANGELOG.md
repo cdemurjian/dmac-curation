@@ -11,7 +11,8 @@ All notable changes to dmac-curation will be documented in this file.
   into the project's `context/`, with the `.env` login. The sample tree, the sheet
   writer, `/curate-qa` and schema mode read those files instead of the copies under
   the plugin's `context/`, and say their date. Unreachable server: the files stay,
-  announced `NOT LIVE`. A definition row with no field lists (19 types on
+  announced `NOT LIVE`. Hand copies of those files in `context/` are refused
+  until the command has run there. A definition row with no field lists (19 types on
   production) takes them from the type's attributes.
 
 ### Fixed

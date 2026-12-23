@@ -41,7 +41,7 @@ import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _config import config_from_args  # noqa: E402
-from definitions import catalog_path  # noqa: E402
+import definitions  # noqa: E402
 from _config import ProjectRootError  # noqa: E402
 
 # Sentinel substrings we treat as "deliberately deferred" — Marie fills
@@ -86,7 +86,7 @@ def load_sampletype_schemas(context_dir):
 
     The project's context/ copy, pulled by /curate-definitions.
     """
-    path = catalog_path("sampletypes_db.json", context_dir)
+    path = definitions.catalog_path("sampletypes_db.json", context_dir)
     types = json.loads(Path(path).read_text())
     out = {}
     for t in types:

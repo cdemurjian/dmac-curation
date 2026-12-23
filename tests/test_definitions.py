@@ -98,7 +98,7 @@ def test_unreachable_keeps_the_last_pull_and_says_so(server, pulled, capsys, dow
     definitions.pull(pulled)
     assert _files(pulled) == before
     err = capsys.readouterr().err
-    assert "NOT LIVE" in err and "dated 20" in err
+    assert "NOT LIVE" in err and "pulled 20" in err
 
 
 def test_unreachable_with_nothing_pulled_is_a_plain_error(server, curation_project):
@@ -135,12 +135,23 @@ def test_reading_before_pulling_says_what_to_run(server):
     assert server.seen == []
 
 
+def test_a_hand_copy_with_no_record_is_refused_and_not_a_fallback(server, curation_project):
+    context = curation_project / "context"
+    for name in definitions.CATALOGS:
+        (context / name).write_text("[]")
+    with pytest.raises(definitions.DefinitionsError, match="/curate-definitions"):
+        qa_flat_sheets.load_sampletype_schemas(context)
+    _go_offline(server)
+    with pytest.raises(definitions.DefinitionsError, match="no earlier pull"):
+        definitions.pull(context)
+
+
 # --- one test per reader, on the recorded response ---------------------------
 
 def test_sampletype_schema_reads_the_pulled_file(pulled, capsys):
     rec = _common.sampletype_schema("MUS")
     assert rec["Name"] and "UID" in rec["Required Metadata"]
-    assert "sampletypes_db.json dated 20" in capsys.readouterr().err
+    assert "definitions: pulled 20" in capsys.readouterr().err
 
 
 def test_a_row_with_no_field_lists_gets_them_from_its_attributes(pulled):
